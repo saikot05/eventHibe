@@ -10,7 +10,7 @@ const generateToken = (payload: JwtPayload) =>{
 }
 
 const verifyToken = (token: string) => {
-    return jwt.verify(token, config.jwt_secret as string);
+    return jwt.verify(token, config.jwt_secret) as JwtPayload;
 }
 
 export const jwtHelpers = {
