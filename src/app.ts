@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { authRoute } from "./modules/auth/auth.route";
+import { globalErrorHandler } from "./middleware/globalErrorHandler";
 
 const app = express();
 
@@ -14,4 +15,6 @@ app.get("/", (req, res) => {
     message: "EventHive API is running"
   })
 });
+app.use(globalErrorHandler);
+
 export default app;

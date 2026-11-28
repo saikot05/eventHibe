@@ -1,8 +1,10 @@
 import bcrypt from "bcrypt";
 import { pool } from "../../db";
+import { IUser } from "./auth.interface";
+import { appError } from "../../utils/appError";
 
 
-const signupUserIntoDB = async(payload: {name:string; email: string; password: string; role?: "attendee" | "organizer"}) =>{
+const signupUserIntoDB = async(payload: IUser) =>{
     const {name,email,password,role} = payload;
     const user = await pool.query(`
         SELECT id FROM users WHERE email = $1
@@ -11,7 +13,7 @@ const signupUserIntoDB = async(payload: {name:string; email: string; password: s
     )
     const len = user.rows.length;
     if(len > 0){
-        throw new Error("Email already registered");
+        throw new appError(409,"Email already registered");
     }
     
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -21,7 +23,7 @@ const signupUserIntoDB = async(payload: {name:string; email: string; password: s
         VALUES ($1, $2, $3, $4)
         RETURNING id, name, email, role, created_at, updated_at
         `,
-        [name, email, hashedPassword, role]
+        [name, email, hashedPassword, role ?? "attendee"]
     )
     return result.rows[0]
 }
