@@ -5,15 +5,13 @@ type TResponse<T> = {
     success: boolean;
     message: string;
     data?: T;
-    error?: any;
 };
 
 const sendResponse = <T>(res:Response, data: TResponse<T>) =>{
     res.status(data.statusCode).json({
         success:data.success,
         message: data.message,
-        data: data.data,
-        error: data.error,
+        data: data.data ?? null,
     })
 }
 

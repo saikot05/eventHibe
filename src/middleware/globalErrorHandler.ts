@@ -1,10 +1,23 @@
-import type { ErrorRequestHandler } from "express";
-import { appError } from "../utils/appError";
+import { ErrorRequestHandler } from "express";
 
-export const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
-  if (err instanceof appError) {
-    return res.status(err.statusCode).json({ success: false, message: err.message });
+const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  let statusCode = err.statusCode ?? 500;
+  let message = err.message;
+
+  if(err.code === "23505"){
+    statusCode = 409;
+    message = "Email already registered";
   }
-  console.error(err);
-  res.status(500).json({ success: false, message: "Internal server error" });
-};
+
+  if (statusCode === 500) {
+    console.error(err);
+    message = "Internal server error";
+  }
+
+  res.status(statusCode).json({
+    success: false,
+    message,
+  });
+}
+
+export default globalErrorHandler;
