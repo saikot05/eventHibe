@@ -1,7 +1,9 @@
 import bcrypt from "bcrypt";
 import { pool } from "../../db";
-import { IUser } from "./auth.interface";
+import type { IUser } from "./auth.interface";
 import { appError } from "../../utils/appError";
+import { jwtHelpers } from "../../utils/jwtHelpers";
+
 
 
 const signupUserIntoDB = async(payload: IUser) =>{
@@ -28,7 +30,36 @@ const signupUserIntoDB = async(payload: IUser) =>{
     return result.rows[0]
 }
 
+const loginUserFromDB = async(payload: {email: string, password: string}) => {
+    const {email,password} = payload;
+    const result = await pool.query(`
+        SELECT * FROM users WHERE email = $1
+        `,
+        [email]
+    )
+    const user = result.rows[0];
+    
+    if(!user || !(await bcrypt.compare(password, user.password))){
+        throw new appError(401, "Invalid email or password");
+    }
+    
+    const token = jwtHelpers.generateToken({
+        id: user.id,
+        role: user.role,
+    });
+
+    const userData = {
+        id: user.id,
+        name: user.name,
+        email:user.email,
+        role: user.role
+    }
+
+    return {token, user: userData};
+    
+}
 
 export const authService = {
     signupUserIntoDB,
+    loginUserFromDB,
 }
