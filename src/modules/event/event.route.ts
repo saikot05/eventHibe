@@ -19,4 +19,10 @@ router.patch(
     authMiddleware.authorizedRoles("organizer"),
     eventController.updateEvent
 );
+router.delete(
+    "/:id",
+    authMiddleware.verifyToken,
+    authMiddleware.authorizedRoles("organizer"),
+    eventController.deleteEvent
+)
 export const eventRouter = router;

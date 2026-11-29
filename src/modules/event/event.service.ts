@@ -118,9 +118,44 @@ const updateEventIntoDB = async(id: number, userId: number, payload: IUpdateEven
     )
     return result.rows[0];
 }
+
+const deleteEventFromDB = async (id: number, userId: number) => {
+    const eventResult = await pool.query(`
+        SELECT * FROM events WHERE id = $1
+        `,
+        [id]
+    );
+    const event = eventResult.rows[0];
+
+    if (!event) {
+        throw new appError(404, "Event not found");
+    }
+
+    if (event.organizer_id !== userId) {
+        throw new appError(403, "Forbidden: You can only delete your own events");
+    }
+
+    const bookingResult = await pool.query(`
+        SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed' LIMIT 1
+        `,
+        [id]
+    );
+
+    if (bookingResult.rows.length > 0) {
+        throw new appError(400, "Cannot delete an event that has confirmed bookings");
+    }
+
+    await pool.query(`
+        DELETE FROM events WHERE id = $1
+        `, 
+        [id]
+    );
+};
+
 export const eventService = {
     createEventIntoDB,
     getAllEventsFromDB,
     getSingleEventFromDB,
     updateEventIntoDB,
+    deleteEventFromDB,
 }
