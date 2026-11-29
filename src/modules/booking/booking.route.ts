@@ -10,5 +10,10 @@ router.post(
     authMiddleware.verifyToken,
     bookingController.createBooking
 )
+router.get(
+    "/",
+    authMiddleware.verifyToken,
+    bookingController.getMyBookings
+)
 
 export const bookingRouter = router;
