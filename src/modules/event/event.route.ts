@@ -11,5 +11,6 @@ router.post(
     authMiddleware.authorizedRoles("organizer"),
     eventController.createEvent
 );
+router.get("/", eventController.getAllEvents);
 
 export const eventRouter = router;
