@@ -10,10 +10,17 @@ router.post(
     authMiddleware.verifyToken,
     bookingController.createBooking
 )
+
 router.get(
     "/",
     authMiddleware.verifyToken,
     bookingController.getMyBookings
+)
+
+router.patch(
+    "/:id/cancel",
+    authMiddleware.verifyToken,
+    bookingController.cancelBooking
 )
 
 export const bookingRouter = router;

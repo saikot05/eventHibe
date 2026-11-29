@@ -87,7 +87,71 @@ const getMyBookingsFromDB = async (userId: number) => {
     }));
 };
 
+const cancelBookingIntoDB = async (bookingId: number, userId: number) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const bookingResult = await client.query(`
+            SELECT * FROM bookings WHERE id = $1 FOR UPDATE
+            `,
+            [bookingId]
+        );
+        const booking = bookingResult.rows[0];
+
+        if(!booking) {
+            throw new appError(404, "Booking not found");
+        }
+
+        if(booking.attendee_id !== userId) {
+            throw new appError(403, "Forbidden: You can only cancel your own bookings");
+        }
+
+        if(booking.status === "cancelled") {
+            throw new appError(409, "Booking is already cancelled");
+        }
+
+        const eventResult = await client.query(`
+            SELECT * FROM events WHERE id = $1 FOR UPDATE
+            `,
+            [booking.event_id]
+        );
+        const event = eventResult.rows[0];
+
+        if(new Date(event.date) <= new Date()) {
+            throw new appError(400, "Cannot cancel a booking after the event has started");
+        }
+
+        await client.query(`
+            UPDATE events
+            SET available_seats = available_seats + $1, updated_at = NOW()
+            WHERE id = $2
+            `,
+            [booking.tickets_booked, booking.event_id]
+        );
+
+        const updatedResult = await client.query(`
+            UPDATE bookings
+            SET status = 'cancelled', updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+            `,
+            [bookingId]
+        );
+
+        await client.query("COMMIT");
+        return updatedResult.rows[0];
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
 export const bookingService = {
     createBookingIntoDB,
     getMyBookingsFromDB,
+    cancelBookingIntoDB
 };
