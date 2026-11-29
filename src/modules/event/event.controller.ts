@@ -56,8 +56,30 @@ const getSingleEvent = async(req: Request, res: Response, next: NextFunction) =>
     }
 }
 
+const updateEvent = async(req: Request, res: Response, next: NextFunction) => {
+    try {
+        const id = Number(req.params.id);
+
+        if(!Number.isInteger(id) || id<=0){
+            throw new appError(400, "Invalid event id");
+        }
+
+        const result = await eventService.updateEventIntoDB(id, req.user!.id, req.body ?? {});
+
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Event updated successfully",
+            data: result,
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
 export const eventController = {
     createEvent,
     getAllEvents,
     getSingleEvent,
+    updateEvent,
 };

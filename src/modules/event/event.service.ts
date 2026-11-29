@@ -1,6 +1,6 @@
 import { pool } from "../../db";
 import { appError } from "../../utils/appError";
-import type { ICreateEvent } from "./event.interface";
+import type { ICreateEvent, IUpdateEvent } from "./event.interface";
 
 
 const createEventIntoDB = async(payload: ICreateEvent, organizerId:number) => {
@@ -57,8 +57,70 @@ const getSingleEventFromDB = async(id: number) => {
     return {...event, organizer: organizerResult.rows[0] }
 }
 
+const updateEventIntoDB = async(id: number, userId: number, payload: IUpdateEvent) => {
+    const eventResult = await pool.query(`
+        SELECT * FROM events WHERE id = $1
+        `,
+        [id]
+    );
+    const event = eventResult.rows[0];
+
+    if(!event){
+        throw new appError(404, "Event not found");
+    }
+
+    if(event.organizer_id !== userId){
+        throw new appError(403, "Forbidden: You can only update your own events");
+    }
+
+    const updatableFields = ["title", "description", "category", "date", "location", "total_seats", "price"] as const;
+    const fields: string[] = [];
+    const values: unknown[] = [];
+
+    for(const val of updatableFields){
+        if(payload[val] !== undefined){
+            values.push(payload[val]);
+            fields.push(`${val} = $${values.length}`)
+        }
+    }
+
+    if(fields.length === 0){
+        throw new appError(400, "At least one field is required to update")
+    }
+
+    if(payload.total_seats !== undefined){
+        const soldResult = await pool.query(`
+            SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+            FROM bookings
+            WHERE event_id = $1 AND status = 'confirmed'
+            `,
+            [id]
+        )
+        const sold = Number(soldResult.rows[0].sold);
+        const newAvailable = payload.total_seats - sold;
+
+        if(newAvailable < 0){
+            throw new appError(400, "total_seats cannot be less than tickets already sold")
+        }
+
+        values.push(newAvailable);
+        fields.push(`available_seats = $${values.length}`);
+    }
+
+    values.push(id);
+    const result = await pool.query(`
+        UPDATE events
+        SET ${fields.join(", ")}, updated_at = NOW()
+        WHERE id = $${values.length}
+        RETURNING *
+        `,
+        values
+    )
+    return result.rows[0];
+}
 export const eventService = {
     createEventIntoDB,
     getAllEventsFromDB,
     getSingleEventFromDB,
+    updateEventIntoDB,
 }
