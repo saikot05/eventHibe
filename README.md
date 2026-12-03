@@ -34,8 +34,9 @@ EventHive is a modular backend platform for managing community events and ticket
 
 - **Live API:** https://event-hibe.vercel.app
 - **GitHub Repository:** https://github.com/saikot05/eventHibe
-- **Interview Video:** [ADD INTERVIEW VIDEO LINK HERE]
-
+- **Interview Videos (Google Drive folder):** https://drive.google.com/drive/folders/1TSFkFuGLkEJJlzSij5Cqgf3flr_COBBs?usp=sharing
+  - JWT Authentication Flow
+  - Role-Based Authorization
 ## Features
 
 - User registration and login with bcrypt password hashing and JWT authentication
